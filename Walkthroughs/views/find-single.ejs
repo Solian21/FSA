@@ -14,7 +14,8 @@
 
   <div class="container py-5 text-center">
 
-    <h1 class="mb-3">Find Single Replacement</h1>
+    <h1 class="mb-2">Find a Replacement</h1>
+    <p class="lead text-muted mb-4">Choose an area and get an available person who was not on the latest assignment when possible.</p>
 
     <p class="mb-4">
       <a href="/" class="btn btn-outline-secondary">
@@ -35,7 +36,7 @@
     <% if (replacement) { %>
       <div class="card w-auto mx-auto mb-4 shadow-sm">
         <div class="card-body">
-          <h2 class="card-title mb-3">Replacement Found</h2>
+          <h2 class="card-title mb-3">Replacement Ready</h2>
 
           <p class="card-text">
             <strong>Name:</strong>
@@ -47,10 +48,13 @@
             <%= area?.name %>
           </p>
 
+          <p class="card-text">
+            <strong>Replacing:</strong>
+            <%= replacedPerson?.name %>
+          </p>
+
           <div class="alert alert-success mb-0" role="alert">
-            <%= replacement.name %>'s
-            <%= area?.name %>
-            count has been increased by 1.
+            <%= replacement.name %> is ready to cover <%= area?.name %>. <%= replacedPerson?.name %>'s count went down by 1 and <%= replacement.name %>'s count went up by 1.
           </div>
         </div>
       </div>
@@ -63,7 +67,7 @@
         <form method="POST" action="/find-single">
           <div class="mb-3">
             <label for="area" class="form-label">
-              Which area needs a replacement?
+            Which area needs coverage?
             </label>
 
             <select name="areaId" id="area" class="form-select w-auto mx-auto" required>
@@ -74,12 +78,50 @@
             </select>
           </div>
 
+          <div class="mb-3">
+            <label for="replacedPerson" class="form-label">
+              Who is being replaced?
+            </label>
+
+            <select name="replacedPersonId" id="replacedPerson" class="form-select w-auto mx-auto" required disabled>
+              <option value="">Choose a currently assigned person</option>
+              <% assignedGroups.forEach(group => { %>
+                <% (group.people || []).forEach(person => { %>
+                  <option value="<%= person.id %>" data-area-id="<%= group.areaId %>" hidden disabled>
+                    <%= group.areaName %> — <%= person.name %>
+                  </option>
+                <% }) %>
+              <% }) %>
+            </select>
+            <div class="form-text">The person must currently be assigned to the selected area.</div>
+          </div>
+
           <button type="submit" class="btn btn-primary">
             Find Replacement
           </button>
         </form>
       </div>
     </div>
+
+    <script>
+      const areaSelect = document.getElementById("area");
+      const replacedPersonSelect = document.getElementById("replacedPerson");
+      const replacementOptions = Array.from(
+        replacedPersonSelect.querySelectorAll("option[data-area-id]")
+      );
+
+      areaSelect.addEventListener("change", () => {
+        const selectedAreaId = areaSelect.value;
+        replacedPersonSelect.value = "";
+        replacedPersonSelect.disabled = !selectedAreaId;
+
+        replacementOptions.forEach(option => {
+          const matchesArea = option.dataset.areaId === selectedAreaId;
+          option.hidden = !matchesArea;
+          option.disabled = !matchesArea;
+        });
+      });
+    </script>
 
     <h2 class="mb-3">Team Members</h2>
 

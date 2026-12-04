@@ -16,7 +16,8 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_FILE = path.join(__dirname, "data.json");
 const TEMP_DATA_FILE = path.join(__dirname, "data.tmp.json");
-const DATABASE_URL = process.env.DATABASE_URL;
+const USE_LOCAL_DATA = process.env.USE_LOCAL_DATA === "true";
+const DATABASE_URL = USE_LOCAL_DATA ? null : process.env.DATABASE_URL;
 const dbPool = DATABASE_URL
   ? new Pool({
       connectionString: DATABASE_URL,
@@ -333,14 +334,17 @@ function renderFindSingle(
   {
     replacement = null,
     area = null,
+    replacedPerson = null,
     error = null
   } = {}
 ) {
   return res.render("find-single", {
     people: data.people,
     areas: data.areas.filter(areaItem => areaItem.active),
+    assignedGroups: data.lastAssignment?.groups || [],
     replacement,
     area,
+    replacedPerson,
     error
   });
 }
@@ -454,12 +458,14 @@ app.post(
 
     const previousIds = getLastAssignmentIds(data);
 
-    /*
-     * Keep everyone in the candidate pool so manual counts are always
-     * considered. People from the previous assignment are only
-     * deprioritized when counts are tied.
-     */
-    const availablePeople = allAvailablePeople;
+    /* Do not repeat the previous assignment when there are enough other
+       available people to fill every slot. */
+    const nonRecentPeople = allAvailablePeople.filter(
+      person => !previousIds.has(person.id)
+    );
+    const availablePeople = nonRecentPeople.length >= totalPeopleNeeded
+      ? nonRecentPeople
+      : allAvailablePeople;
 
     const selectedIds = new Set();
     const groups = [];
@@ -537,6 +543,7 @@ app.post(
   asyncHandler(async (req, res) => {
     const data = await readData();
     const areaId = Number(req.body.areaId);
+    const replacedPersonId = Number(req.body.replacedPersonId);
 
     const selectedArea = data.areas.find(
       area => area.id === areaId && area.active
@@ -548,18 +555,40 @@ app.post(
       });
     }
 
-    const lastAssignmentIds = getLastAssignmentIds(data);
+    const assignmentGroup = data.lastAssignment?.groups?.find(
+      group => Number(group.areaId) === areaId
+    );
+    const replacedPerson = data.people.find(
+      person => person.id === replacedPersonId
+    );
 
-    // Counts are primary; people from the current assignment are only
-    // deprioritized when counts are tied.
+    if (
+      !assignmentGroup ||
+      !replacedPerson ||
+      !assignmentGroup.people.some(
+        person => Number(person.id) === replacedPersonId
+      )
+    ) {
+      return renderFindSingle(res, data, {
+        area: selectedArea,
+        error: "Choose the person currently assigned to that area."
+      });
+    }
+
+    // Never select someone who is already assigned to this area.
     const availablePeople = data.people.filter(
-      person => person.available
+      person =>
+        person.available &&
+        !assignmentGroup.people.some(
+          assignedPerson => Number(assignedPerson.id) === person.id
+        )
     );
 
     if (availablePeople.length === 0) {
       return renderFindSingle(res, data, {
         area: selectedArea,
-        error: "No available people were found."
+        replacedPerson,
+        error: "No available person can replace that assignment."
       });
     }
 
@@ -567,7 +596,7 @@ app.post(
       availablePeople,
       selectedArea.id,
       1,
-      lastAssignmentIds
+      new Set(assignmentGroup.people.map(person => Number(person.id)))
     );
 
     const replacement = replacementGroup[0];
@@ -575,17 +604,34 @@ app.post(
     if (!replacement) {
       return renderFindSingle(res, data, {
         area: selectedArea,
+        replacedPerson,
         error: "A replacement could not be selected."
       });
     }
+
+    replacedPerson.counts ??= {};
+    replacedPerson.counts[selectedArea.id] = Math.max(
+      0,
+      (replacedPerson.counts[selectedArea.id] ?? 0) - 1
+    );
 
     replacement.counts ??= {};
     replacement.counts[selectedArea.id] =
       (replacement.counts[selectedArea.id] ?? 0) + 1;
 
+    assignmentGroup.people = assignmentGroup.people.map(person =>
+      Number(person.id) === replacedPerson.id
+        ? { id: replacement.id, name: replacement.name }
+        : person
+    );
+
     const replacementRecord = {
       areaId: selectedArea.id,
       areaName: selectedArea.name,
+      replacedPerson: {
+        id: replacedPerson.id,
+        name: replacedPerson.name
+      },
       person: {
         id: replacement.id,
         name: replacement.name
@@ -599,7 +645,8 @@ app.post(
 
     return renderFindSingle(res, data, {
       replacement: replacementRecord.person,
-      area: selectedArea
+      area: selectedArea,
+      replacedPerson: replacementRecord.replacedPerson
     });
   })
 );
