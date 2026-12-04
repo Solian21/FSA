@@ -316,6 +316,8 @@ function renderHome(res, data, options = {}) {
     people: data.people,
     areas: data.areas,
     assignment: options.assignment ?? data.lastAssignment ?? null,
+    latestReplacement:
+      options.latestReplacement ?? data.replacementHistory.at(-1) ?? null,
     error: options.error ?? null
   });
 }

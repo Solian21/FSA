@@ -71,6 +71,16 @@
       </div>
     <% } %>
 
+    <% if (latestReplacement) { %>
+      <div class="alert alert-info text-start mx-auto mb-4" role="status" style="max-width: 720px;">
+        <strong>Latest replacement:</strong>
+        <%= latestReplacement.replacedPerson?.name %> was replaced by
+        <%= latestReplacement.person?.name %> in
+        <%= latestReplacement.areaName %>.
+        Counts and the current assignment have been updated.
+      </div>
+    <% } %>
+
     <h2 class="mb-3">Team Members</h2>
 
     <div class="table-responsive">
