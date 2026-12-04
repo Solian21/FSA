@@ -15,28 +15,24 @@ export function pickLowestRandom(
       break;
     }
 
+    /* Avoid repeating the previous assignment whenever possible. Counts are
+       the tie-breaker inside that preferred pool. */
+    const notRecentlyAssigned = remaining.filter(
+      person => !deprioritizedIds.has(person.id)
+    );
+    const preferredPeople = notRecentlyAssigned.length > 0
+      ? notRecentlyAssigned
+      : remaining;
+
     const lowestCount = Math.min(
-      ...remaining.map(person => person.counts?.[areaId] ?? 0)
+      ...preferredPeople.map(person => person.counts?.[areaId] ?? 0)
     );
 
-    const tiedPeople = remaining.filter(
+    const tiedPeople = preferredPeople.filter(
       person => (person.counts?.[areaId] ?? 0) === lowestCount
     );
 
-    /*
-     * Counts are the primary priority. Within a tie, prefer people who
-     * were not in the most recent assignment, then randomize the tie.
-     */
-    tiedPeople.sort((personA, personB) => {
-      const personAWasRecentlyAssigned = deprioritizedIds.has(personA.id);
-      const personBWasRecentlyAssigned = deprioritizedIds.has(personB.id);
-
-      if (personAWasRecentlyAssigned !== personBWasRecentlyAssigned) {
-        return personAWasRecentlyAssigned ? 1 : -1;
-      }
-
-      return Math.random() - 0.5;
-    });
+    tiedPeople.sort(() => Math.random() - 0.5);
 
     for (const person of tiedPeople) {
       if (selected.length >= amountNeeded) {

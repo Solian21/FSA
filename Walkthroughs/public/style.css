@@ -1,10 +1,15 @@
 body {
-  background: linear-gradient(135deg, #e9d5ff, #fbcfe8);
+  background:
+    radial-gradient(circle at 10% 10%, rgba(147, 197, 253, 0.45), transparent 32%),
+    radial-gradient(circle at 90% 0%, rgba(196, 181, 253, 0.42), transparent 30%),
+    linear-gradient(135deg, #eef6ff 0%, #f7f2ff 52%, #fff7fb 100%);
   min-height: 100vh;
+  color: #1f2937;
 }
 
 .card {
-  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 18px;
 }
 
 .table {
@@ -18,6 +23,7 @@ table {
 
 .btn {
   border-radius: 10px;
+  font-weight: 600;
 }
 
 .badge {
@@ -29,6 +35,32 @@ h1,
 h2,
 h3 {
   font-weight: 700;
+}
+
+.page-heading {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.eyebrow {
+  display: block;
+  color: #2563eb;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.table-responsive {
+  border-radius: 14px;
+}
+
+.table th {
+  white-space: nowrap;
+}
+
+.alert {
+  border-radius: 12px;
 }
 
 .container {

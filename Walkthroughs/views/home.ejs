@@ -14,7 +14,11 @@
 
   <div class="container py-5 text-center">
 
-    <h1 class="mb-3">Walkthrough Scheduler</h1>
+    <div class="page-heading">
+      <span class="eyebrow">FSA walkthroughs</span>
+      <h1 class="mb-2">Walkthrough Scheduler</h1>
+      <p class="lead text-muted mb-4">Create a balanced assignment while avoiding back-to-back repeats whenever possible.</p>
+    </div>
 
     <p class="mb-4 d-flex justify-content-center gap-2 flex-wrap">
       <a href="/team" class="btn btn-outline-primary">
@@ -41,7 +45,7 @@
         <div class="card-body">
 
           <h2 class="card-title mb-3">
-            This Week's Assignment
+            Latest Walkthrough Assignment
           </h2>
 
           <p class="card-text">
@@ -174,7 +178,7 @@
 
       <form method="POST" action="/generate">
         <button type="submit" class="btn btn-primary">
-          Generate Walkers
+          Generate Assignment
         </button>
       </form>
 
@@ -188,7 +192,7 @@
           class="btn btn-outline-danger"
           onclick="return confirm('Are you sure you want to reset all counts and history?')"
         >
-          Reset Counters
+          Reset Assignment History
         </button>
       </form>
 
